@@ -2,6 +2,7 @@
 import { Router } from "../lib/router.js";
 import { registerPlatform } from "./platform.js";
 import { registerAuth } from "./auth.js";
+import { registerIngreso } from "./ingreso.js";
 import { registerPublic } from "./public.js";
 import { registerAppointments } from "./appointments.js";
 import { registerResources } from "./resources.js";
@@ -17,6 +18,7 @@ import { registerTeam } from "./team.js";
 
 export const router = new Router();
 registerPlatform(router); // primero: /api/platform/... no debe caer en una ruta /api/:slug/...
+registerIngreso(router);   // ingreso con Google vía Diwilo (antes de las rutas /api/:slug/...)
 registerAuth(router);
 registerPublic(router);
 registerAppointments(router);

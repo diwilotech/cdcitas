@@ -5,6 +5,10 @@ compatibility_date = "2025-09-01"
 # el socket TCP de Workers) — ver src/lib/mailer.js.
 compatibility_flags = ["nodejs_compat"]
 
+# Clave de esta app en Diwilo: el botón «Continuar con Google» y «Asociar Google» van a diwilo.com/ingreso/google?app=citas
+[vars]
+DIWILO_APP = "citas"
+
 [assets]
 directory = "./public"
 binding = "ASSETS"

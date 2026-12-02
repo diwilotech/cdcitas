@@ -67,6 +67,27 @@ try {
   const ST = await newMember(bid, slug, 'staff');
   const meS = await ST.app('/api/me');
   check('El personal no ve Finanzas por defecto', meS.data.role === 'staff' && !meS.data.modules.some((m) => m.id === 'finanzas'));
+
+  // --- Ingreso con Google vía Diwilo (src/routes/ingreso.js) ---
+  {
+    const K = await newBusiness('Ingreso Google', { login: true });
+    const sub = `g-${Date.now()}`;
+    const p1 = await diwilo('POST', '/ingreso-externo', { proveedor: 'google', sub, email: K.mail, email_verificado: true });
+    const nav = client();
+    const e1 = await nav(`/api/auth/externo?t=${p1.data.token}`);
+    const ses = await nav('/api/auth/session');
+    const otra = await client()(`/api/auth/externo?t=${p1.data.token}`);
+    check('Ingreso con Google: Diwilo pide el pase y la persona entra a su negocio (una sola vez)', p1.status === 200 && e1.status === 302 && (e1.headers.get('location') || '').endsWith(`/${K.slug}`) && ses.data.slug === K.slug
+      && (otra.headers.get('location') || '').includes('#ingreso=vencido'), JSON.stringify([p1, e1.status, ses.data]));
+    check('Ingreso con Google: correo sin verificar o sin cuenta no entra (404); desde internet no se pide el pase', (await diwilo('POST', '/ingreso-externo', { proveedor: 'google', sub: `${sub}-x`, email: K.mail, email_verificado: false })).status === 404
+      && (await diwilo('POST', '/ingreso-externo', { proveedor: 'google', sub: `${sub}-y`, email: `nadie${Date.now()}@ejemplo.com`, email_verificado: true })).status === 404
+      && (await client()('/api/platform/ingreso-externo', { method: 'POST', body: { proveedor: 'google', sub, email: K.mail, email_verificado: true } })).status === 401);
+    const as = await K.app('/api/auth/externo/asociar', { method: 'POST', body: { proveedor: 'google' } });
+    const pase = new URL(as.data.url).searchParams.get('asociar');
+    const p2 = await diwilo('POST', '/ingreso-externo', { proveedor: 'google', sub: `${sub}-o`, email: 'personal@gmail.com', email_verificado: true, asociar: pase });
+    const cuentas = (await K.app('/api/auth/externo/cuentas')).data.rows || [];
+    check('Ingreso con Google: asociar un Google con otro correo', as.status === 200 && as.data.url.includes('app=citas&asociar=') && p2.status === 200 && cuentas.some((c) => c.email === 'personal@gmail.com'), JSON.stringify([as.status, p2.status, cuentas]));
+  }
 } catch (e) {
   console.error(e);
   process.exitCode = 1;
